@@ -3,6 +3,7 @@ from django.urls import reverse
 from django.utils import timezone
 from datetime import datetime
 from unittest.mock import Mock, call, patch
+import requests
 from .client import SportsApiClient, SportsApiError
 from .models import Match, Team, League, LeagueTableEntry
 
@@ -140,6 +141,20 @@ class SportsApiClientTest(SimpleTestCase):
 
         with self.assertRaisesRegex(SportsApiError, "FOOTBALL_DATA_API_KEY"):
             client.fetch_latest_match()
+
+    def test_http_error_includes_status_from_falsey_response(self):
+        response = requests.Response()
+        response.status_code = 403
+        session = Mock()
+        session.get.side_effect = requests.HTTPError(
+            "403 Client Error",
+            response=response,
+        )
+
+        with self.assertRaises(SportsApiError) as error:
+            SportsApiClient(api_key="test-token", session=session)._get_json("matches")
+
+        self.assertIn("HTTP 403", str(error.exception))
 
 
 class SportsApiSyncTest(TestCase):

@@ -34,7 +34,9 @@ class SportsApiClient:
         except requests.Timeout as error:
             raise SportsApiError("football-data.org request timed out.", 504) from error
         except requests.HTTPError as error:
-            upstream_status = error.response.status_code if error.response else None
+            upstream_status = (
+                error.response.status_code if error.response is not None else None
+            )
             raise SportsApiError(
                 f"football-data.org returned HTTP {upstream_status}.",
                 502,
