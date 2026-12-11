@@ -60,10 +60,11 @@ class Player(models.Model):
         ('DF', 'Defender'),
         ('MF', 'Midfielder'),
         ('FW', 'Forward'),
+        ('OT', 'Other'),
     ]
     team = models.ForeignKey(Team, on_delete=models.CASCADE, related_name="players")
     name = models.CharField(max_length=100)
-    jersey_number = models.PositiveIntegerField()
+    jersey_number = models.PositiveIntegerField(null=True, blank=True)
     position = models.CharField(max_length=2, choices=POSITION_CHOICES)
     is_injured = models.BooleanField(default=False)
 

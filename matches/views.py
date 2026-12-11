@@ -2,12 +2,12 @@ import logging
 from datetime import datetime
 
 from django.db import models, transaction
-from django.http import HttpResponse, JsonResponse
+from django.http import JsonResponse
 from django.shortcuts import render
 from django.utils import timezone
 
 from .client import SportsApiClient, SportsApiError
-from .models import League, LeagueTableEntry, Match, Team
+from .models import League, LeagueTableEntry, Match, Player, Team
 
 
 def standings_dashboard(request):
@@ -16,20 +16,36 @@ def standings_dashboard(request):
     ).select_related("team")
 
     next_match = Match.objects.filter(
-        (models.Q(home_team__name__icontains="Barcelona")
-         | models.Q(away_team__name__icontains="Barcelona")),
+        (models.Q(home_team__name__iexact="FC Barcelona")
+         | models.Q(away_team__name__iexact="FC Barcelona")),
         league__competition_code=SportsApiClient.competition_code,
         match_date__gte=timezone.now(),
     ).select_related("home_team", "away_team").order_by("match_date").first()
 
+    barca_players = list(
+        Player.objects.filter(team__name__iexact="FC Barcelona").order_by(
+            "jersey_number",
+            "name",
+        )
+    )
+    player_groups = [
+        {
+            "label": label,
+            "players": [player for player in barca_players if player.position == code],
+        }
+        for code, label in Player.POSITION_CHOICES
+        if any(player.position == code for player in barca_players)
+    ]
+
     context = {
         'la_liga_table': la_liga_table,
         'next_match': next_match,
+        'player_groups': player_groups,
     }
     return render(request, 'matches/dashboard.html', context)
 
 
-def sync_and_render_match(_request):
+def sync_and_render_match(request):
     logger = logging.getLogger("matches.views")
     logger.info("Initiating external sports API match sync")
     client = SportsApiClient()
@@ -45,12 +61,32 @@ def sync_and_render_match(_request):
                 "error_msg": str(error),
             }
         })
-        return HttpResponse(
-            "Live sync failed. Check FOOTBALL_DATA_API_KEY and the application logs.",
+        return render(
+            request,
+            "matches/sync_result.html",
+            {
+                "success": False,
+                "message": "Live sync failed. Check the API key and application logs.",
+            },
             status=error.status_code,
         )
 
     league_data = api_data["league"]
+    if api_data["squad_error"]:
+        logger.warning("FC Barcelona squad could not be refreshed", extra={
+            "extra_data": {
+                "api_endpoint": "https://api.football-data.org/v4/teams",
+                "error_msg": api_data["squad_error"],
+            }
+        })
+    if api_data["venue_error"]:
+        logger.warning("Upcoming fixture venue could not be refreshed", extra={
+            "extra_data": {
+                "api_endpoint": "https://api.football-data.org/v4/teams",
+                "error_msg": api_data["venue_error"],
+            }
+        })
+
     with transaction.atomic():
         league, _ = League.objects.update_or_create(
             name=league_data["name"],
@@ -87,7 +123,7 @@ def sync_and_render_match(_request):
             team__name__in=updated_team_names
         ).delete()
 
-        barcelona = Team.objects.filter(name__icontains="Barcelona").first()
+        barcelona = Team.objects.filter(name__iexact="FC Barcelona").first()
         if barcelona:
             upcoming_barcelona_matches = Match.objects.filter(
                 league=league,
@@ -96,6 +132,25 @@ def sync_and_render_match(_request):
                 models.Q(home_team=barcelona) | models.Q(away_team=barcelona)
             )
             upcoming_barcelona_matches.delete()
+
+            squad = api_data["squad"]
+            if squad is None:
+                Player.objects.filter(team=barcelona).delete()
+            else:
+                updated_player_names = []
+                for player_data in squad:
+                    player, _ = Player.objects.update_or_create(
+                        team=barcelona,
+                        name=player_data["name"],
+                        defaults={
+                            "jersey_number": player_data["number"],
+                            "position": player_data["position"],
+                        },
+                    )
+                    updated_player_names.append(player.name)
+                Player.objects.filter(team=barcelona).exclude(
+                    name__in=updated_player_names
+                ).delete()
 
         match_info = api_data["match_details"]
         if match_info:
@@ -115,9 +170,16 @@ def sync_and_render_match(_request):
     logger.info("Successfully completed ingestion sync pipeline processing", extra={
         "extra_data": {"league_name": league.name, "status_code": 200}
     })
-    return HttpResponse(
-        "<h3>Live data sync complete.</h3>"
-        "<p><a href='/'>Return to the dashboard</a> to see the updated standings and fixture.</p>"
+    return render(
+        request,
+        "matches/sync_result.html",
+        {
+            "success": True,
+            "standings_count": len(api_data["standings"]),
+            "squad_error": api_data["squad_error"],
+            "venue_error": api_data["venue_error"],
+            "has_fixture": api_data["match_details"] is not None,
+        },
     )
 
 
