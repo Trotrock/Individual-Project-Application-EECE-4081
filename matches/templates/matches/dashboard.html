@@ -1,111 +1,287 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>LaLiga Standings & FC Barcelona Tracker</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>FC Barcelona Matchday Dashboard</title>
     <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 40px; background-color: #f8f9fa; color: #333; }
-        h1 { color: #001f3f; border-bottom: 3px solid #001f3f; padding-bottom: 10px; }
-        h2 { color: #0056b3; margin-top: 30px; border-bottom: 2px solid #ddd; padding-bottom: 5px; }
-        .container { display: flex; gap: 30px; flex-wrap: wrap; }
-        .main-content { flex: 2; min-width: 600px; }
-        .sidebar { flex: 1; min-width: 300px; background: white; padding: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); border-radius: 8px; max-height: 800px; overflow-y: auto; }
-        table { width: 100%; border-collapse: collapse; margin-top: 15px; background: white; box-shadow: 0 4px 6px rgba(0,0,0,0.1); border-radius: 8px; overflow: hidden; }
-        th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid #ddd; }
-        th { background-color: #001f3f; color: white; text-transform: uppercase; font-size: 14px; }
-        tr:hover { background-color: #f1f4f9; }
-        .pos-col { font-weight: bold; width: 50px; text-align: center; color: #ffc107; background-color: #001f3f; }
-        .barca-row { background-color: #fff3f3; font-weight: bold; border-left: 5px solid #a50044; }
-        .match-card { background: linear-gradient(135deg, #a50044 0%, #004d98 100%); color: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-bottom: 25px; }
-        .match-card h3 { margin: 0 0 10px 0; font-size: 22px; }
-        .sync-btn { display: inline-block; background-color: #28a745; color: white; padding: 10px 20px; text-decoration: none; font-weight: bold; border-radius: 5px; margin-bottom: 20px; }
-        .sync-btn:hover { background-color: #218838; }
-        .player-badge { padding: 6px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; }
-        .position-tag { font-size: 11px; background: #eedcda; color: #a50044; padding: 2px 6px; border-radius: 4px; font-weight: bold; }
+        :root {
+            color-scheme: light;
+            --navy: #10233f;
+            --blue: #0756a5;
+            --red: #a50044;
+            --gold: #f0c44f;
+            --ink: #1d2b3d;
+            --muted: #718096;
+            --line: #e8edf3;
+            --surface: #fff;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            color: var(--ink);
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+            background:
+                radial-gradient(ellipse at 2% 2%, rgba(165, 0, 68, .09), transparent 34rem),
+                radial-gradient(ellipse at 98% 0%, rgba(7, 86, 165, .09), transparent 36rem),
+                #f4f6fa;
+        }
+        .page-shell { width: min(1480px, 100%); margin: 0 auto; padding: 30px clamp(16px, 3vw, 42px) 42px; }
+        .site-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 22px; }
+        .brand { display: flex; align-items: center; gap: 14px; }
+        .brand-mark {
+            display: grid;
+            place-items: center;
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            background: linear-gradient(145deg, var(--red), #7d124d 48%, var(--blue));
+            color: #fff;
+            font-size: 13px;
+            font-weight: 800;
+            letter-spacing: .04em;
+            box-shadow: 0 7px 18px rgba(16, 35, 63, .18);
+        }
+        .eyebrow { margin: 0 0 3px; color: var(--red); font-size: 11px; font-weight: 800; letter-spacing: .14em; }
+        h1 { margin: 0; color: var(--navy); font-size: clamp(22px, 3vw, 30px); line-height: 1.15; }
+        .sync-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 11px 16px;
+            border: 0;
+            border-radius: 10px;
+            background: var(--navy);
+            color: white;
+            font-size: 14px;
+            font-weight: 700;
+            text-decoration: none;
+            box-shadow: 0 5px 14px rgba(16, 35, 63, .16);
+            transition: transform .15s ease, background .15s ease;
+        }
+        .sync-link:hover { transform: translateY(-1px); background: var(--blue); }
+        .fixture-card {
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 28px;
+            min-height: 176px;
+            margin-bottom: 24px;
+            padding: clamp(22px, 3vw, 34px);
+            border-radius: 18px;
+            color: #fff;
+            background: linear-gradient(112deg, #8e124e 0%, #682459 43%, #124b87 100%);
+            box-shadow: 0 12px 28px rgba(33, 38, 70, .18);
+        }
+        .fixture-card::after {
+            position: absolute;
+            top: -90px;
+            right: 12%;
+            width: 280px;
+            height: 280px;
+            border: 1px solid rgba(255,255,255,.12);
+            border-radius: 50%;
+            box-shadow: 0 0 0 34px rgba(255,255,255,.035), 0 0 0 70px rgba(255,255,255,.025);
+            content: "";
+            pointer-events: none;
+        }
+        .fixture-copy, .countdown-box { position: relative; z-index: 1; }
+        .fixture-label { margin: 0 0 9px; color: rgba(255,255,255,.76); font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+        .fixture-card h2 { margin: 0 0 16px; color: #fff; font-size: clamp(21px, 3.2vw, 34px); line-height: 1.15; }
+        .fixture-meta { display: flex; flex-wrap: wrap; gap: 9px 22px; margin: 0; color: rgba(255,255,255,.9); font-size: 14px; }
+        .countdown-box { min-width: 190px; padding: 15px 18px; border: 1px solid rgba(255,255,255,.23); border-radius: 13px; background: rgba(16,35,63,.22); backdrop-filter: blur(6px); }
+        .countdown-label { display: block; margin-bottom: 6px; color: rgba(255,255,255,.74); font-size: 10px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+        #match-countdown { margin: 0; color: #fff; font-size: 16px; font-weight: 750; font-variant-numeric: tabular-nums; }
+        .dashboard-grid { display: grid; grid-template-columns: minmax(0, 2.25fr) minmax(265px, .9fr); align-items: start; gap: 22px; }
+        .panel { min-width: 0; border: 1px solid rgba(224,231,240,.9); border-radius: 15px; background: var(--surface); box-shadow: 0 8px 24px rgba(16,35,63,.06); }
+        .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 20px 20px 14px; }
+        .panel-heading h2 { margin: 0; color: var(--navy); font-size: 19px; }
+        .panel-heading p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+        .panel-kicker { color: var(--blue); font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+        .table-scroll { overflow-x: auto; padding: 0 14px 14px; }
+        table { width: 100%; min-width: 690px; border-collapse: separate; border-spacing: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; font-size: 13px; }
+        th, td { padding: 10px 11px; border-bottom: 1px solid var(--line); text-align: center; white-space: nowrap; }
+        th { background: var(--navy); color: #fff; font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+        th:nth-child(2), td:nth-child(2) { text-align: left; }
+        td { color: #415166; }
+        tbody tr:last-child td { border-bottom: 0; }
+        tbody tr:hover { background: #f5f8fc; }
+        td.position { width: 42px; color: var(--navy); font-weight: 800; }
+        td.team-name { color: #26364a; font-weight: 600; }
+        .barca-row { background: #fff2f6; }
+        .barca-row:hover { background: #ffe8f0; }
+        .barca-row td { color: var(--navy); font-weight: 800; }
+        .barca-row td:first-child { box-shadow: inset 4px 0 0 var(--red); }
+        .roster-content { padding: 0 18px 18px; }
+        .position-group + .position-group { margin-top: 16px; }
+        .position-group h3 { display: flex; align-items: center; gap: 9px; margin: 0 0 8px; color: var(--blue); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; }
+        .position-group h3::after { height: 1px; flex: 1; background: var(--line); content: ""; }
+        .player-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+        .player-row { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 7px 8px; border-radius: 8px; background: #f7f9fc; color: #29394d; font-size: 13px; font-weight: 600; }
+        .player-number { display: grid; place-items: center; flex: 0 0 29px; width: 29px; height: 29px; border-radius: 9px; background: #eaf0f8; color: var(--navy); font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; }
+        .empty-state { margin: 0; padding: 14px 12px; border-radius: 9px; background: #f7f9fc; color: var(--muted); font-size: 13px; line-height: 1.5; }
+        .page-footer { margin-top: 18px; color: #8793a3; font-size: 11px; text-align: right; }
+        @media (max-width: 980px) {
+            .dashboard-grid { grid-template-columns: 1fr; }
+            .roster-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+            .position-group + .position-group { margin-top: 0; }
+        }
+        @media (max-width: 640px) {
+            .page-shell { padding-top: 19px; }
+            .site-header { align-items: flex-start; flex-direction: column; }
+            .sync-link { width: 100%; }
+            .fixture-card { align-items: stretch; flex-direction: column; gap: 18px; }
+            .countdown-box { min-width: 0; }
+            .roster-groups { grid-template-columns: 1fr; }
+        }
     </style>
 </head>
 <body>
-    <h1>🏆 Spanish LaLiga & FC Barcelona Hub</h1>
-    <p>Live Application Dashboard as of October 15, 2026</p>
-    <a href="/matches/sync/" class="sync-btn">🔄 Trigger Live Network API Sync</a>
-
-    <!-- Upcoming Match Widget Banner -->
-    {% if next_match %}
-    <div class="match-card">
-        <h3>NEXT FIXTURE: {{ next_match.home_team.name }} vs {{ next_match.away_team.name }}</h3>
-        <p>📍 <strong>Stadium:</strong> {{ next_match.stadium }}</p>
-        <p>📅 <strong>Date & Time:</strong> {{ next_match.match_date|date:"l, F d, Y \a\t H:i" }} UTC</p>
-        
-        {% if barca_formation %}
-        <p>📋 <strong>Barça Tactical System:</strong> {{ barca_formation.system }}</p>
-        <p>🏃 <strong>Starting Lineup Pool:</strong> 
-            {% for player in barca_formation.starting_xi.all %}
-                {{ player.name }}{% if not forloop.last %}, {% endif %}
-            {% endfor %}
-        </p>
-        {% endif %}
-    </div>
-    {% else %}
-    <div class="match-card">
-        <h3>No upcoming scheduled match details synced.</h3>
-    </div>
-    {% endif %}
-
-    <div class="container">
-        <!-- Left Side: Official League Table Layout -->
-        <div class="main-content">
-            <h2>Official League Standings Table</h2>
-            <table>
-                <thead>
-                    <tr>
-                        <th>Pos</th>
-                        <th>Club Team</th>
-                        <th>Pld</th>
-                        <th>W</th>
-                        <th>D</th>
-                        <th>L</th>
-                        <th>GF</th>
-                        <th>GA</th>
-                        <th>GD</th>
-                        <th>Pts</th>
-                    </tr>
-                </thead>
-                <tbody>
-                {% for entry in la_liga_table %}
-                <tr {% if "Barcelona" in entry.team.name %}class="barca-row"{% endif %}>
-                    <td class="pos-col">{{ forloop.counter }}</td>
-                    <td>{{ entry.team.name }}</td>
-                    <td>{{ entry.matches_played }}</td>
-                    <td>{{ entry.wins }}</td>
-                    <td>{{ entry.draws }}</td>
-                    <td>{{ entry.losses }}</td>
-                    <td>{{ entry.goals_for }}</td>
-                    <td>{{ entry.goals_against }}</td>
-                    <td>
-                        <strong>
-                            {% if entry.goal_difference > 0 %}+{{ entry.goal_difference }}{% else %}{{ entry.goal_difference }}{% endif %}
-                        </strong>
-                    </td>
-                    <td><strong>{{ entry.points }}</strong></td>
-                </tr>
-                {% endfor %}
-                </tbody>
-            </table>
-        </div>
-
-        <!-- Right Side: Complete FC Barcelona Roster Feed -->
-        <div class="sidebar">
-            <h2>🔵🔴 FC Barcelona Squad</h2>
-            <p>Complete 2026/27 First-Team Roster</p>
-
-            {% for player in barca_players %}
-            <div class="player-badge">
-                <span><strong>#{{ player.jersey_number }}</strong> {{ player.name }}</span>
-                <span class="position-tag">{{ player.position }}</span>
+    <main class="page-shell">
+        <header class="site-header">
+            <div class="brand">
+                <div class="brand-mark" aria-hidden="true">FCB</div>
+                <div>
+                    <p class="eyebrow">BARCELONA MATCHDAY</p>
+                    <h1>LaLiga Dashboard</h1>
+                </div>
             </div>
-            {% empty %}
-            <p>No active roster data ingested yet. Run sync loop.</p>
-            {% endfor %}
+            <a href="/matches/sync/" class="sync-link">↻ <span>Sync live data</span></a>
+        </header>
+
+        {% if next_match %}
+        <section class="fixture-card" aria-labelledby="fixture-title">
+            <div class="fixture-copy">
+                <p class="fixture-label">Next LaLiga fixture</p>
+                <h2 id="fixture-title">{{ next_match.home_team.name }} <span aria-hidden="true">vs</span> {{ next_match.away_team.name }}</h2>
+                <p class="fixture-meta">
+                    <span>📍 {{ next_match.stadium }}</span>
+                    <span>📅 {{ next_match.match_date|date:"D, M d · H:i" }} UTC</span>
+                </p>
+            </div>
+            <div class="countdown-box">
+                <span class="countdown-label">Kickoff in</span>
+                <p id="match-countdown" data-kickoff="{{ next_match.match_date|date:'c' }}" aria-live="polite"></p>
+            </div>
+        </section>
+        {% else %}
+        <section class="fixture-card" aria-labelledby="fixture-title">
+            <div class="fixture-copy">
+                <p class="fixture-label">Next LaLiga fixture</p>
+                <h2 id="fixture-title">No upcoming fixture synced</h2>
+                <p class="fixture-meta"><span>Sync live data to check Barcelona's schedule.</span></p>
+            </div>
+        </section>
+        {% endif %}
+
+        <div class="dashboard-grid">
+            <section class="panel standings-panel" aria-labelledby="standings-title">
+                <header class="panel-heading">
+                    <div>
+                        <h2 id="standings-title">League standings</h2>
+                        <p>Spanish LaLiga · Current season</p>
+                    </div>
+                    <span class="panel-kicker">Table</span>
+                </header>
+                <div class="table-scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">Pos</th>
+                                <th scope="col">Club</th>
+                                <th scope="col">Pld</th>
+                                <th scope="col">W</th>
+                                <th scope="col">D</th>
+                                <th scope="col">L</th>
+                                <th scope="col">GF</th>
+                                <th scope="col">GA</th>
+                                <th scope="col">GD</th>
+                                <th scope="col">Pts</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        {% for entry in la_liga_table %}
+                            {% if entry.team.name == "FC Barcelona" %}
+                            <tr class="barca-row">
+                            {% else %}
+                            <tr>
+                            {% endif %}
+                                <td class="position">{{ entry.position }}</td>
+                                <td class="team-name">{{ entry.team.name }}</td>
+                                <td>{{ entry.matches_played }}</td>
+                                <td>{{ entry.wins }}</td>
+                                <td>{{ entry.draws }}</td>
+                                <td>{{ entry.losses }}</td>
+                                <td>{{ entry.goals_for }}</td>
+                                <td>{{ entry.goals_against }}</td>
+                                <td>{% if entry.goal_difference > 0 %}+{% endif %}{{ entry.goal_difference }}</td>
+                                <td><strong>{{ entry.points }}</strong></td>
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="10" class="empty-state">No standings synced yet. Select “Sync live data” to load the table.</td></tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="panel roster-panel" aria-labelledby="squad-title">
+                <header class="panel-heading">
+                    <div>
+                        <h2 id="squad-title">FC Barcelona squad</h2>
+                        <p>Players by position · Shirt numbers</p>
+                    </div>
+                    <span class="panel-kicker">Squad</span>
+                </header>
+                <div class="roster-content">
+                    {% if player_groups %}
+                    <div class="roster-groups">
+                        {% for group in player_groups %}
+                        <section class="position-group">
+                            <h3>{{ group.label }}</h3>
+                            <ul class="player-list">
+                                {% for player in group.players %}
+                                <li class="player-row">
+                                    <span class="player-number">{% if player.jersey_number %}{{ player.jersey_number }}{% else %}—{% endif %}</span>
+                                    <span>{{ player.name }}</span>
+                                </li>
+                                {% endfor %}
+                            </ul>
+                        </section>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="empty-state">Squad details aren't available yet. Sync live data to refresh the player list.</p>
+                    {% endif %}
+                </div>
+            </section>
         </div>
-    </div>
+        <footer class="page-footer">Data provided by football-data.org · Use “Sync live data” to refresh</footer>
+    </main>
+    <script>
+        const countdown = document.getElementById("match-countdown");
+        if (countdown) {
+            const kickoff = new Date(countdown.dataset.kickoff).getTime();
+            let timer;
+            const updateCountdown = () => {
+                const remaining = kickoff - Date.now();
+                if (remaining <= 0) {
+                    countdown.textContent = "Kickoff time reached";
+                    window.clearInterval(timer);
+                    return;
+                }
+                const days = Math.floor(remaining / 86400000);
+                const hours = Math.floor((remaining % 86400000) / 3600000);
+                const minutes = Math.floor((remaining % 3600000) / 60000);
+                const seconds = Math.floor((remaining % 60000) / 1000);
+                countdown.textContent = `${days}d ${hours}h ${minutes}m ${seconds}s`;
+            };
+            updateCountdown();
+            timer = window.setInterval(updateCountdown, 1000);
+        }
+    </script>
 </body>
 </html>

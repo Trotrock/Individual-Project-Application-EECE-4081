@@ -5,6 +5,7 @@ from django.db import models
 class League(models.Model):
     """Represents a competition like LaLiga or Champions League."""
     name = models.CharField(max_length=100, unique=True)
+    competition_code = models.CharField(max_length=4, blank=True, default="")
     country = models.CharField(max_length=100, blank=True)
     season = models.CharField(max_length=20, default="2026/2027")
 
@@ -59,10 +60,11 @@ class Player(models.Model):
         ('DF', 'Defender'),
         ('MF', 'Midfielder'),
         ('FW', 'Forward'),
+        ('OT', 'Other'),
     ]
     team = models.ForeignKey(Team, on_delete=models.CASCADE, related_name="players")
     name = models.CharField(max_length=100)
-    jersey_number = models.PositiveIntegerField()
+    jersey_number = models.PositiveIntegerField(null=True, blank=True)
     position = models.CharField(max_length=2, choices=POSITION_CHOICES)
     is_injured = models.BooleanField(default=False)
 

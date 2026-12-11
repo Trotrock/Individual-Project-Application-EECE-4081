@@ -1,18 +1,24 @@
-# Runbook: Logging failure scenario
+# Live Football Data Sync Runbook
 
-## 1. What occured
-An on-call operator or developer receives an automated system alert or notices a steep rise in HTTP 504 (Gateway Timeout) or HTTP 500 exceptions occurring on the `/matches/sync/` endpoint. Users notice match data updates are freezing on the frontend dashboard. In this context, freezing means that the webpage is not up-to-date on current matches and league standings
+## Confirm a sync failure
 
-## 2. How to Confirm the Diagnosis
-1. Open your terminal or log management interface tracking the production Django logs.
-2. Run a filter search query targeting errors in the match views pipeline:
-   `level:"ERROR" AND logger:"matches.views"`
-3. Locate the specific Identification token that correlated to the server not running. From here Locate all tokens with tokens with the same value and compile them together to observe why the issue occurred
-4. **Confirmation Criteria: ** If the sequence displays `Initiating external sports API match sync` followed by an explicit `TimeoutError` citing the respective API service link, the issue resides entirely with our upstream third-party data provider, not our internal database.
+1. Check the Django application logs for `matches.views` errors around the
+   `/matches/sync/` request. The log record includes the upstream endpoint,
+   error type, and status code; it does not include the API token.
+2. Check the sync response:
+   - **503**: `FOOTBALL_DATA_API_KEY` is missing. Set it in the repository-root
+     `.env` file and restart Django.
+   - **504**: football-data.org did not respond before the request timeout.
+   - **502**: the upstream API returned an error, the network request failed,
+     or the response could not be parsed.
+3. Check football-data.org availability, the token, plan access, and request
+   limits. The application uses the `PD` competition for LaLiga.
 
-## 3. Remediation Action Plan
-1. Verify the current API provider is up and running at their respective webpage
-2. If the external status portal confirms a degradation, toggle our fallback switch to use pre-cached historical match data:
-   * Open your server environment profile file (`.env`).
-   * Change `USE_LIVE_MATCH_FEED=True` to `USE_LIVE_MATCH_FEED=False`.
-3. Force restart the application server to clear out bad states
+## Recover
+
+After correcting the token, connectivity, or upstream issue, visit
+`/matches/sync/` again. A successful response confirms the standings and
+upcoming fixture were ingested; return to `/` to view the refreshed dashboard.
+
+The dashboard currently has no historical-data fallback. It retains the last
+successfully synced database records if an upstream sync fails.
