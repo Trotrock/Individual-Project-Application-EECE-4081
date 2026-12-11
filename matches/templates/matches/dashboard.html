@@ -7,8 +7,7 @@
         h1 { color: #001f3f; border-bottom: 3px solid #001f3f; padding-bottom: 10px; }
         h2 { color: #0056b3; margin-top: 30px; border-bottom: 2px solid #ddd; padding-bottom: 5px; }
         .container { display: flex; gap: 30px; flex-wrap: wrap; }
-        .main-content { flex: 2; min-width: 600px; }
-        .sidebar { flex: 1; min-width: 300px; background: white; padding: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); border-radius: 8px; max-height: 800px; overflow-y: auto; }
+        .main-content { flex: 1; min-width: 600px; }
         table { width: 100%; border-collapse: collapse; margin-top: 15px; background: white; box-shadow: 0 4px 6px rgba(0,0,0,0.1); border-radius: 8px; overflow: hidden; }
         th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid #ddd; }
         th { background-color: #001f3f; color: white; text-transform: uppercase; font-size: 14px; }
@@ -19,39 +18,27 @@
         .match-card h3 { margin: 0 0 10px 0; font-size: 22px; }
         .sync-btn { display: inline-block; background-color: #28a745; color: white; padding: 10px 20px; text-decoration: none; font-weight: bold; border-radius: 5px; margin-bottom: 20px; }
         .sync-btn:hover { background-color: #218838; }
-        .player-badge { padding: 6px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; }
-        .position-tag { font-size: 11px; background: #eedcda; color: #a50044; padding: 2px 6px; border-radius: 4px; font-weight: bold; }
     </style>
 </head>
 <body>
     <h1>🏆 Spanish LaLiga & FC Barcelona Hub</h1>
-    <p>Live Application Dashboard as of October 15, 2026</p>
+    <p>Standings and FC Barcelona's next LaLiga fixture from football-data.org.</p>
     <a href="/matches/sync/" class="sync-btn">🔄 Trigger Live Network API Sync</a>
 
-    <!-- Upcoming Match Widget Banner -->
     {% if next_match %}
     <div class="match-card">
         <h3>NEXT FIXTURE: {{ next_match.home_team.name }} vs {{ next_match.away_team.name }}</h3>
         <p>📍 <strong>Stadium:</strong> {{ next_match.stadium }}</p>
         <p>📅 <strong>Date & Time:</strong> {{ next_match.match_date|date:"l, F d, Y \a\t H:i" }} UTC</p>
-        
-        {% if barca_formation %}
-        <p>📋 <strong>Barça Tactical System:</strong> {{ barca_formation.system }}</p>
-        <p>🏃 <strong>Starting Lineup Pool:</strong> 
-            {% for player in barca_formation.starting_xi.all %}
-                {{ player.name }}{% if not forloop.last %}, {% endif %}
-            {% endfor %}
-        </p>
-        {% endif %}
+        <p id="match-countdown" data-kickoff="{{ next_match.match_date|date:'c' }}"></p>
     </div>
     {% else %}
     <div class="match-card">
-        <h3>No upcoming scheduled match details synced.</h3>
+        <h3>No upcoming FC Barcelona LaLiga fixture is currently synced.</h3>
     </div>
     {% endif %}
 
     <div class="container">
-        <!-- Left Side: Official League Table Layout -->
         <div class="main-content">
             <h2>Official League Standings Table</h2>
             <table>
@@ -72,7 +59,7 @@
                 <tbody>
                 {% for entry in la_liga_table %}
                 <tr {% if "Barcelona" in entry.team.name %}class="barca-row"{% endif %}>
-                    <td class="pos-col">{{ forloop.counter }}</td>
+                    <td class="pos-col">{{ entry.position }}</td>
                     <td>{{ entry.team.name }}</td>
                     <td>{{ entry.matches_played }}</td>
                     <td>{{ entry.wins }}</td>
@@ -87,25 +74,32 @@
                     </td>
                     <td><strong>{{ entry.points }}</strong></td>
                 </tr>
+                {% empty %}
+                <tr><td colspan="10">No standings have been synced yet.</td></tr>
                 {% endfor %}
                 </tbody>
             </table>
         </div>
-
-        <!-- Right Side: Complete FC Barcelona Roster Feed -->
-        <div class="sidebar">
-            <h2>🔵🔴 FC Barcelona Squad</h2>
-            <p>Complete 2026/27 First-Team Roster</p>
-
-            {% for player in barca_players %}
-            <div class="player-badge">
-                <span><strong>#{{ player.jersey_number }}</strong> {{ player.name }}</span>
-                <span class="position-tag">{{ player.position }}</span>
-            </div>
-            {% empty %}
-            <p>No active roster data ingested yet. Run sync loop.</p>
-            {% endfor %}
-        </div>
     </div>
+    <script>
+        const countdown = document.getElementById("match-countdown");
+        if (countdown) {
+            const kickoff = new Date(countdown.dataset.kickoff).getTime();
+            const updateCountdown = () => {
+                const remaining = kickoff - Date.now();
+                if (remaining <= 0) {
+                    countdown.textContent = "Kickoff time reached.";
+                    return;
+                }
+                const days = Math.floor(remaining / 86400000);
+                const hours = Math.floor((remaining % 86400000) / 3600000);
+                const minutes = Math.floor((remaining % 3600000) / 60000);
+                const seconds = Math.floor((remaining % 60000) / 1000);
+                countdown.textContent = `Kickoff in ${days}d ${hours}h ${minutes}m ${seconds}s`;
+            };
+            updateCountdown();
+            window.setInterval(updateCountdown, 1000);
+        }
+    </script>
 </body>
 </html>

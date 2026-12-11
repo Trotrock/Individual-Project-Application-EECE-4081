@@ -5,6 +5,7 @@ from django.db import models
 class League(models.Model):
     """Represents a competition like LaLiga or Champions League."""
     name = models.CharField(max_length=100, unique=True)
+    competition_code = models.CharField(max_length=4, blank=True, default="")
     country = models.CharField(max_length=100, blank=True)
     season = models.CharField(max_length=20, default="2026/2027")
 

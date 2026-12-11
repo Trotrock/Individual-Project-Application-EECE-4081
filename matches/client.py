@@ -1,93 +1,138 @@
+from datetime import datetime, timezone
+import os
+
 import requests
 
+
+class SportsApiError(Exception):
+    def __init__(self, message, status_code=502):
+        super().__init__(message)
+        self.status_code = status_code
+
+
 class SportsApiClient:
-    def __init__(self, api_key=None):
-        self.base_url = "https://zippopotam.us"
+    base_url = "https://api.football-data.org/v4"
+    competition_code = "PD"
+
+    def __init__(self, api_key=None, session=None):
+        self.api_key = api_key if api_key is not None else os.getenv("FOOTBALL_DATA_API_KEY")
+        self.session = session or requests.Session()
+
+    def _get_json(self, endpoint, params=None):
+        if not self.api_key:
+            raise SportsApiError("FOOTBALL_DATA_API_KEY is not configured.", 503)
+
+        try:
+            response = self.session.get(
+                f"{self.base_url}/{endpoint}",
+                headers={"X-Auth-Token": self.api_key},
+                params=params,
+                timeout=10,
+            )
+            response.raise_for_status()
+            payload = response.json()
+        except requests.Timeout as error:
+            raise SportsApiError("football-data.org request timed out.", 504) from error
+        except requests.HTTPError as error:
+            upstream_status = error.response.status_code if error.response else None
+            raise SportsApiError(
+                f"football-data.org returned HTTP {upstream_status}.",
+                502,
+            ) from error
+        except ValueError as error:
+            raise SportsApiError("football-data.org returned invalid JSON.", 502) from error
+        except requests.RequestException as error:
+            raise SportsApiError("Could not connect to football-data.org.", 502) from error
+
+        if not isinstance(payload, dict):
+            raise SportsApiError("football-data.org returned an unexpected response.", 502)
+        return payload
 
     def fetch_latest_match(self):
-        headers = {"User-Agent": "Mozilla/5.0"}
-        response = requests.get(self.base_url, headers=headers, timeout=5)
-        
-        if response.status_code == 200:
-            return {
-                "league": {
-                    "name": "LaLiga",
-                    "season": "2026/2027"
-                },
-                # UPCOMING FIXTURE: Real Betis vs FC Barcelona (October 17, 2026)
-                "match_details": {
-                    "home_team": "Real Betis Balompié",
-                    "away_team": "FC Barcelona",
-                    "date": "2026-10-17",
-                    "stadium": "Estadio de La Cartuja de Sevilla"
-                },
-                "standings": [
-                    {"team": "FC Barcelona", "position": 1, "points": 24, "played": 8, "wins": 8, "losses": 0, "draws": 0, "gf": 34, "ga": 7},
-                    {"team": "Atlético Madrid", "position": 2, "points": 19, "played": 8, "wins": 6, "losses": 1, "draws": 1, "gf": 18, "ga": 8},
-                    {"team": "Real Betis Balompié", "position": 3, "points": 19, "played": 8, "wins": 6, "losses": 1, "draws": 1, "gf": 14, "ga": 9},
-                    {"team": "Real Madrid", "position": 4, "points": 18, "played": 8, "wins": 6, "losses": 2, "draws": 0, "gf": 19, "ga": 8},
-                    {"team": "Sevilla FC", "position": 5, "points": 14, "played": 8, "wins": 4, "losses": 2, "draws": 2, "gf": 13, "ga": 12},
-                    {"team": "Real Sociedad", "position": 6, "points": 13, "played": 8, "wins": 4, "losses": 3, "draws": 1, "gf": 12, "ga": 15},
-                    {"team": "Deportivo Alavés", "position": 7, "points": 11, "played": 8, "wins": 3, "losses": 3, "draws": 2, "gf": 12, "ga": 8},
-                    {"team": "Real Club Deportivo de A Coruña", "position": 8, "points": 10, "played": 8, "wins": 2, "losses": 2, "draws": 4, "gf": 12, "ga": 11},
-                    {"team": "RC Celta de Vigo", "position": 9, "points": 8, "played": 8, "wins": 1, "losses": 2, "draws": 5, "gf": 8, "ga": 6},
-                    {"team": "Athletic Club", "position": 10, "points": 8, "played": 6, "wins": 2, "losses": 2, "draws": 2, "gf": 7, "ga": 6},
-                    {"team": "Villarreal CF", "position": 11, "points": 8, "played": 8, "wins": 2, "losses": 4, "draws": 2, "gf": 13, "ga": 13},
-                    {"team": "RCD Espanyol de Barcelona", "position": 12, "points": 8, "played": 8, "wins": 2, "losses": 4, "draws": 2, "gf": 11, "ga": 11},
-                    {"team": "Rayo Vallecano", "position": 13, "points": 8, "played": 7, "wins": 2, "losses": 3, "draws": 2, "gf": 11, "ga": 16},
-                    {"team": "Getafe CF", "position": 14, "points": 8, "played": 8, "wins": 2, "losses": 4, "draws": 2, "gf": 4, "ga": 10},
-                    {"team": "Real Racing Club", "position": 15, "points": 8, "played": 8, "wins": 2, "losses": 4, "draws": 2, "gf": 13, "ga": 23},
-                    {"team": "CA Osasuna", "position": 16, "points": 8, "played": 8, "wins": 2, "losses": 4, "draws": 2, "gf": 8, "ga": 18},
-                    {"team": "Levante UD", "position": 17, "points": 6, "played": 7, "wins": 1, "losses": 3, "draws": 3, "gf": 11, "ga": 15},
-                    {"team": "Elche CF", "position": 18, "points": 6, "played": 8, "wins": 1, "losses": 4, "draws": 3, "gf": 11, "ga": 17},
-                    {"team": "Valencia CF", "position": 19, "points": 5, "played": 8, "wins": 1, "losses": 5, "draws": 2, "gf": 6, "ga": 15},
-                    {"team": "Málaga CF", "position": 20, "points": 4, "played": 8, "wins": 0, "losses": 4, "draws": 4, "gf": 4, "ga": 13}
-                ],
-                "rosters": {
-                    # COMPLETE CURRENT SQUAD: Fully updated 2026/27 active squad
-                    "FC Barcelona": [
-                        # Goalkeepers
-                        {"name": "Joan García", "number": 1, "position": "GK"},
-                        {"name": "Wojciech Szczęsny", "number": 13, "position": "GK"},
-                        {"name": "Dominik Livaković", "number": 25, "position": "GK"},
-                        {"name": "Eder Aller", "number": 31, "position": "GK"},
-                        # Defenders
-                        {"name": "João Cancelo", "number": 2, "position": "DF"},
-                        {"name": "Alejandro Balde", "number": 3, "position": "DF"},
-                        {"name": "Pau Cubarsí", "number": 5, "position": "DF"},
-                        {"name": "Xavi Espart", "number": 12, "position": "DF"},
-                        {"name": "Andreas Christensen", "number": 15, "position": "DF"},
-                        {"name": "Gerard Martín", "number": 18, "position": "DF"},
-                        {"name": "Jules Koundé", "number": 23, "position": "DF"},
-                        {"name": "Eric García", "number": 24, "position": "DF"},
-                        # Midfielders
-                        {"name": "Gavi", "number": 6, "position": "MF"},
-                        {"name": "Fermín López", "number": 7, "position": "MF"},
-                        {"name": "Pedri", "number": 8, "position": "MF"},
-                        {"name": "Rodri", "number": 16, "position": "MF"},
-                        {"name": "Frenkie de Jong", "number": 21, "position": "MF"},
-                        {"name": "Marc Bernal", "number": 22, "position": "MF"},
-                        {"name": "Brian Fariñas", "number": 4, "position": "MF"},
-                        # Forwards
-                        {"name": "Gabriel Jesus", "number": 9, "position": "FW"},
-                        {"name": "Lamine Yamal", "number": 10, "position": "FW"},
-                        {"name": "Raphinha", "number": 11, "position": "FW"},
-                        {"name": "Karim Adeyemi", "number": 14, "position": "FW"},
-                        {"name": "Anthony Gordon", "number": 17, "position": "FW"},
-                        {"name": "Roony Bardghji", "number": 19, "position": "FW"},
-                        {"name": "Dani Olmo", "number": 20, "position": "FW"},
-                        {"name": "Jesse Bisiwu", "number": 27, "position": "FW"},
-                        {"name": "Hamza Abdelkarim", "number": 29, "position": "FW"}
-                    ],
-                    "Real Betis Balompié": [
-                        {"name": "Abde Ezzalzouli", "number": 10, "position": "FW"},
-                        {"name": "Pablo Fornals", "number": 18, "position": "MF"}
-                    ]
-                },
-                "formations": {
-                    "FC Barcelona": {"system": "4-2-3-1", "starters": ["Joan García", "João Cancelo", "Pau Cubarsí", "Gerard Martín", "Rodri", "Pedri", "Lamine Yamal", "Fermín López", "Anthony Gordon", "Dani Olmo"]},
-                    "Real Betis Balompié": {"system": "4-4-2", "starters": ["Abde Ezzalzouli", "Pablo Fornals"]}
+        standings_data = self._get_json(f"competitions/{self.competition_code}/standings")
+        competition = standings_data.get("competition")
+        season = standings_data.get("season") or {}
+        standings = standings_data.get("standings") or []
+        total_standings = next(
+            (item for item in standings if item.get("type") == "TOTAL"),
+            standings[0] if standings else None,
+        )
+        table = total_standings.get("table", []) if total_standings else []
+
+        if not isinstance(competition, dict) or not table:
+            raise SportsApiError("football-data.org returned no LaLiga standings.", 502)
+
+        team_ids = {}
+        normalized_standings = []
+        for item in table:
+            team_info = item.get("team") or {}
+            team_name = team_info.get("name")
+            if not team_name:
+                continue
+            normalized_standings.append(
+                {
+                    "team": team_name,
+                    "short_name": team_info.get("tla", ""),
+                    "position": item["position"],
+                    "played": item["playedGames"],
+                    "wins": item["won"],
+                    "draws": item["draw"],
+                    "losses": item["lost"],
+                    "points": item["points"],
+                    "gf": item["goalsFor"],
+                    "ga": item["goalsAgainst"],
                 }
+            )
+            if "barcelona" in team_name.casefold():
+                team_ids[team_name] = team_info.get("id")
+
+        barcelona_id = next((team_id for team_id in team_ids.values() if team_id), None)
+        if not barcelona_id:
+            raise SportsApiError("FC Barcelona was not found in the LaLiga standings.", 502)
+
+        today = datetime.now(timezone.utc).date().isoformat()
+        matches_data = self._get_json(
+            f"teams/{barcelona_id}/matches",
+            params={"dateFrom": today, "competitions": self.competition_code},
+        )
+        matches = matches_data.get("matches") or []
+        upcoming_matches = []
+        for match in matches:
+            kickoff = match.get("utcDate")
+            if not kickoff:
+                continue
+            try:
+                kickoff_time = datetime.fromisoformat(kickoff.replace("Z", "+00:00"))
+            except ValueError as error:
+                raise SportsApiError("football-data.org returned an invalid kickoff time.", 502) from error
+            if kickoff_time.tzinfo is not None and kickoff_time > datetime.now(timezone.utc):
+                upcoming_matches.append((kickoff_time, match))
+
+        next_match = None
+        if upcoming_matches:
+            _, match = min(upcoming_matches, key=lambda item: item[0])
+            next_match = {
+                "home_team": match["homeTeam"]["name"],
+                "away_team": match["awayTeam"]["name"],
+                "date": match["utcDate"],
+                "stadium": match.get("venue") or "Venue not announced",
             }
-                        
-        raise Exception("Real-world external API network connection failed")
+
+        season_start = season.get("startDate", "")
+        season_end = season.get("endDate", "")
+        season_label = (
+            f"{season_start[:4]}/{season_end[:4]}"
+            if season_start and season_end
+            else str(season.get("year", ""))
+        )
+
+        return {
+            "league": {
+                "name": competition["name"],
+                "code": self.competition_code,
+                "country": (competition.get("area") or {}).get("name", ""),
+                "season": season_label,
+            },
+            "standings": normalized_standings,
+            "match_details": next_match,
+        }
