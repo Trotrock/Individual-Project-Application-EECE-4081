@@ -187,7 +187,7 @@ logger = logging.getLogger(__name__)
 
 
 def match_detail_view(request, match_id):
-    logger.info(f"Fetching record data for match", extra={
+    logger.info("Fetching record data for match", extra={
         "extra_data": {"match_id": match_id}
     })
     

@@ -1,7 +1,7 @@
 import contextvars
-import uuid
 import json
 import logging
+import uuid
 
 # Thread-safe storage for the correlation identifier
 request_trace_id = contextvars.ContextVar("trace_id", default="no_trace")

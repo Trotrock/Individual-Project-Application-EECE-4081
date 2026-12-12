@@ -1,6 +1,7 @@
 # Python cache
 __pycache__/
 *.pyc
+.coverage-quality-gates
 
 # Virtual environment
 .venv/

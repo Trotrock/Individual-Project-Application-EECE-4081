@@ -103,3 +103,13 @@ class JSONFormatter(logging.Formatter):
 This small snippest was suggested to allow a clear structuring format for the logger to use when generating the action
 
 **Result: ** After implementing the following snippet of code to the program, `py manage.py runserver` was executed and then the developer did a series of actions to test the logging structure and ensuring the Logger is accurately generating a unique ID for that respective action taken (Such as refreshing to the live API client)
+
+## Entry 9 (As of 12/12/2026)
+
+**Prompt:** "Implement the five quality gates described in the technical report so the program runs smoothly."
+
+**Copilot suggestion:** Configure Ruff, pytest coverage, Django's system check, migration validation, and automated tests as local commands and GitHub Actions pull-request checks.
+
+**Diff summary:** Added development dependencies and pytest, coverage, and Ruff configuration. Updated the GitHub Actions workflow and README with the five gates. Adapted coverage to measure this repository's `matches` app rather than the report's unrelated `status` app, with an 80% minimum. Applied Ruff's import ordering and removed an unnecessary f-string prefix.
+
+**Result:** All five gates passed locally: Ruff check, 86.38% coverage (80% required), Django check, migration validation, and 9 passing tests. GitHub branch protection and reviewer approvals still require repository settings.
