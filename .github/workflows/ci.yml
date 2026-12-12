@@ -1,4 +1,4 @@
-name: Django CI Pipeline
+name: Django quality gates
 
 on:
   push:
@@ -11,22 +11,31 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - name: Checkout Code
+    - name: Check out source
       uses: actions/checkout@v4
 
     - name: Set up Python
       uses: actions/setup-python@v5
       with:
         python-version: '3.12'
+        cache: pip
 
-    - name: Install Dependencies
-      # This looks for any directory level matching project case structures natively
+    - name: Install dependencies
       run: |
-        cd [pP]roject* 2>/dev/null || cd .
         python -m pip install --upgrade pip
-        if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+        pip install -r requirements-dev.txt
 
-    - name: Run System Tests
-      run: |
-        cd [pP]roject* 2>/dev/null || cd .
-        python manage.py test
+    - name: Code quality
+      run: ruff check .
+
+    - name: Coverage report
+      run: pytest --cov=matches --cov-fail-under=80
+
+    - name: Framework check
+      run: python manage.py check
+
+    - name: Migration validation
+      run: python manage.py makemigrations --check --dry-run
+
+    - name: Automated tests
+      run: pytest

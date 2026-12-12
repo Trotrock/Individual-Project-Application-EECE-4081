@@ -1,11 +1,14 @@
-from django.test import TestCase, SimpleTestCase
-from django.urls import reverse
-from django.utils import timezone
 from datetime import datetime
 from unittest.mock import Mock, call, patch
+
 import requests
+from django.test import SimpleTestCase, TestCase
+from django.urls import reverse
+from django.utils import timezone
+
 from .client import SportsApiClient, SportsApiError
 from .models import League, LeagueTableEntry, Match, Player, Team
+
 
 class MatchDashboardAcceptanceTest(TestCase):
     def test_match_displays_on_dashboard_at_exact_time_boundary(self):
